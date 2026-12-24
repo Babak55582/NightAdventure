@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d20"><title>ماجراجویی شبانه — نسخه ۸ (۱۰ سرزمین گسترش‌یافته)</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d20;color:#fff;font-family:Tahoma,Arial,sans-serif;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column;background:#080d20}
+#top{z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;background:#10172ddd;flex-wrap:wrap;border-bottom:1px solid #ffffff1a}
+h1{font-size:clamp(15px,2.2vw,22px);margin:0;display:flex;align-items:center;gap:8px}
+.biome-badge{font-size:12px;background:#ffffff1f;padding:3px 10px;border-radius:99px;color:#ffe69a;border:1px solid #ffe69a55}
+.stats{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}
+#stage{position:relative;flex:1;min-height:0}canvas#game{width:100%;height:100%;display:block}
+#toolbar{z-index:4;display:flex;justify-content:center;gap:8px;padding:7px;background:#10172dee;flex-wrap:wrap;border-top:1px solid #ffffff1a}
+button{border:0;border-radius:12px;padding:9px 14px;background:linear-gradient(180deg,#ffe07d,#f5b935);color:#252039;font-weight:bold;font-size:13px;cursor:pointer;touch-action:none;box-shadow:0 3px 10px #0004}
+button.alt{background:#2a3454;color:#fff;border:1px solid #495780}button:disabled{opacity:.45;cursor:not-allowed}
+#hint{font-size:11px;color:#cbd5f3;text-align:center;padding:4px 8px;background:#0c1224}
+#touch{position:absolute;inset:0;pointer-events:none;z-index:2;display:flex;direction:ltr;justify-content:space-between;align-items:flex-end;padding:20px 24px}
+.pad{display:flex;gap:12px;direction:ltr;pointer-events:auto}
+.ctrl{width:clamp(64px,10vw,90px);height:clamp(64px,10vw,90px);border-radius:50%;font-size:clamp(22px,4vw,34px);background:#ffffff30;color:#fff;border:2px solid #ffffffb8;backdrop-filter:blur(6px);box-shadow:0 6px 20px #0006;user-select:none;pointer-events:auto;transition:transform .08s}
+.ctrl:active{transform:scale(.92)}
+#jump{background:linear-gradient(145deg,#ffe27a,#e89f1d);color:#211a2d;border-color:#fff5c4;pointer-events:auto}
+#shop{position:absolute;z-index:5;inset:4% 4%;display:none;background:linear-gradient(180deg,#121c3af7,#0b1126f9);border:1px solid #7380a7;border-radius:20px;padding:16px;overflow:auto;box-shadow:0 20px 80px #000c;backdrop-filter:blur(10px)}
+#shop.open{display:block}
+.shophead{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #ffffff1a;padding-bottom:10px}
+.shopTabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.shopTabs button.active{background:linear-gradient(180deg,#8be6c0,#39b987)}.shopgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-top:14px}
+.item{background:linear-gradient(180deg,#243154,#18223d);border:1px solid #4c5d87;border-radius:16px;padding:12px;display:grid;gap:8px;text-align:center;box-shadow:0 8px 20px #0005;transition:transform .15s,border-color .15s}
+.item:hover{transform:translateY(-3px);border-color:#ffd76a}
+.item.equipped{border:2px solid #59e39d;box-shadow:0 0 18px #59e39d33}
+.preview{height:132px;border-radius:12px;background:radial-gradient(circle at 50% 30%,#5d72a6,#1b2544 75%);display:grid;place-items:center;position:relative;overflow:hidden;border:1px solid #ffffff1f}
+.preview canvas{width:110px;height:126px}
+.tag{position:absolute;top:6px;left:6px;font-size:10px;padding:2px 7px;border-radius:99px;background:#0007;color:#ffe69a}
+.item small{color:#d0d8ef;font-size:11px;min-height:28px}.item button{width:100%}
+#toast{position:absolute;z-index:4;top:11%;left:50%;transform:translateX(-50%);background:#0d1428ee;border:1px solid #ffd86b66;padding:10px 18px;border-radius:14px;color:#ffe89e;font-size:13px;pointer-events:none;white-space:nowrap;box-shadow:0 8px 25px #0007}
+#bossBar{position:absolute;z-index:3;top:12px;left:50%;transform:translateX(-50%);display:none;background:#10172de6;padding:6px 14px;border-radius:12px;border:1px solid #ff7b7b77;min-width:220px;text-align:center}
+#bossBar .barbg{height:10px;background:#2a1d36;border-radius:99px;overflow:hidden;margin-top:4px}
+#bossBar .barfill{height:100%;background:linear-gradient(90deg,#ff4d6d,#ffb703);width:100%;transition:width .2s}
+@media(min-width:850px){#touch{padding:24px 40px}.ctrl{width:82px;height:82px}}
+</style></head>
+<body><div id="wrap">
+<header id="top">
+  <h1>🌙 ماجراجویی شبانه <span class="biome-badge" id="biomeName">جنگل شفق</span></h1>
+  <div class="stats">
+    <span>⭐ <b id="score">۰</b></span>
+    <span>🪙 <b id="coins">۰</b></span>
+    <span>مرحله <b id="level">۱</b>/<b id="maxLevel">۱۰</b></span>
+    <span>❤️ <b id="lives">۳</b></span>
+  </div>
+</header>
+<div id="stage">
+  <canvas id="game" width="1200" height="700"></canvas>
+  <div id="bossBar"><small id="bossName">نگهبان قلعه</small><div class="barbg"><div class="barfill" id="bossFill"></div></div></div>
+  <div id="touch"><div class="pad"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><button class="ctrl" id="jump">⬆</button></div>
+  <div id="toast">حرکت با دکمه‌های سمت چپ · پرش با دکمه سمت راست</div>
+  <section id="shop">
+    <div class="shophead">
+      <div><h2 style="margin:0">🛍️ فروشگاه قهرمان (کیفیت سه‌بعدی)</h2><small>سکه‌ها: <b id="shopCoins">۰</b> 🪙 · شخصیت با نورپردازی و لباس سه‌بعدی نمایش داده می‌شود</small></div>
+      <button class="alt" id="closeShop">بستن ✕</button>
+    </div>
+    <div class="shopTabs"><button class="active" id="clothesTab">لباس‌ها و ارتقا</button><button class="alt" id="charactersTab">🧑‍🚀 کاراکترها</button></div><div class="shopgrid" id="shopgrid"></div>
+  </section>
+</div>
+<footer id="toolbar">
+  <button id="start">شروع / شروع دوباره</button>
+  <button class="alt" id="shopBtn">🛍️ فروشگاه</button>
+  <button class="alt" id="music">♫ موسیقی: خاموش</button>
+  <button class="alt" id="full">⛶ تمام‌صفحه</button>
+</footer>
+<div id="hint">کامپیوتر: ← → و Space · موبایل: دکمه‌های روی صفحه · سه موجود تازه در مسیر هستند؛ برای شکست نگهبان قلعه چند بار از بالا روی سرش بپر!</div></div>
+<script>
+const CFG={gravity:.58,jump:-14.4,speed:5.2};
+const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+
+// ۱۰ سرزمین و مرحله کاملاً متفاوت با تم، سختی، نگهبان قلعه و موسیقی اختصاصی
+const STAGES=[
+  {id:1,name:'جنگل شفق',sky1:'#14284f',sky2:'#396d78',plat:'#2d5c46',top:'#74cf6f',gapMin:90,gapMax:115,enemyV:1.1,bossName:'نگهبان بلوط',bossColor:'#4f8a4b',bossHp:10,bpm:145,scale:[330,392,440,523,440,392,349,392],bass:[82.4,82.4,110,98],wave:'triangle'},
+  {id:2,name:'صحرای زرین',sky1:'#5c2d1b',sky2:'#e09f4a',plat:'#8c5828',top:'#f2c166',gapMin:96,gapMax:124,enemyV:1.35,bossName:'پادشاه عقرب',bossColor:'#c96f1e',bossHp:7,bpm:138,scale:[293.7,311.1,369.9,392,440,392,369.9,311.1],bass:[73.4,73.4,87.3,98],wave:'sawtooth'},
+  {id:3,name:'غار کریستال',sky1:'#160c38',sky2:'#3b2c7d',plat:'#2d3266',top:'#7af0ff',gapMin:100,gapMax:132,enemyV:1.6,bossName:'شوالیه الماس',bossColor:'#40c4e8',bossHp:12,bpm:130,scale:[392,466.2,523.3,622.3,523.3,466.2,392,349.2],bass:[98,98,116.5,87.3],wave:'sine'},
+  {id:4,name:'کوهستان برفی',sky1:'#2a4c75',sky2:'#bddfff',plat:'#4b6987',top:'#eef8ff',gapMin:106,gapMax:138,enemyV:1.85,bossName:'غول یخی',bossColor:'#5fa8e0',bossHp:8,bpm:125,scale:[440,493.9,523.3,659.3,587.3,523.3,493.9,392],bass:[110,110,98,82.4],wave:'triangle'},
+  {id:5,name:'جنگل مسموم',sky1:'#1a2e16',sky2:'#5c7d29',plat:'#314521',top:'#b0e841',gapMin:112,gapMax:144,enemyV:2.1,bossName:'مار افعی',bossColor:'#6db82e',bossHp:5,bpm:120,scale:[261.6,277.2,329.6,349.2,415.3,349.2,329.6,277.2],bass:[65.4,65.4,82.4,69.3],wave:'square'},
+  {id:6,name:'دره آتشفشان',sky1:'#2b0909',sky2:'#b83214',plat:'#4a1e1b',top:'#ff6b2b',gapMin:118,gapMax:150,enemyV:2.35,bossName:'اژدهای گدازه',bossColor:'#e63922',bossHp:5,bpm:114,scale:[220,246.9,261.6,311.1,329.6,311.1,261.6,246.9],bass:[55,55,65.4,73.4],wave:'sawtooth'},
+  {id:7,name:'شهر ابرها',sky1:'#1f559e',sky2:'#f2b3c8',plat:'#5c6d99',top:'#fff5fb',gapMin:124,gapMax:156,enemyV:2.55,bossName:'نگهبان طوفان',bossColor:'#8e73e6',bossHp:6,bpm:110,scale:[523.3,587.3,659.3,784,659.3,587.3,523.3,493.9],bass:[130.8,130.8,110,98],wave:'triangle'},
+  {id:8,name:'سرزمین سایه‌ها',sky1:'#08060f',sky2:'#2d1647',plat:'#1d152e',top:'#b95cff',gapMin:128,gapMax:162,enemyV:2.75,bossName:'ارباب سایه',bossColor:'#6b249e',bossHp:6,bpm:105,scale:[246.9,261.6,311.1,349.2,392,349.2,311.1,261.6],bass:[61.7,61.7,77.8,65.4],wave:'sawtooth'},
+  {id:9,name:'خرابه‌های کهن',sky1:'#242014',sky2:'#786a3a',plat:'#47402a',top:'#e0c46c',gapMin:134,gapMax:168,enemyV:2.95,bossName:'نگهبان باستان',bossColor:'#b59638',bossHp:7,bpm:100,scale:[329.6,349.2,415.3,440,523.3,440,415.3,349.2],bass:[82.4,82.4,103.8,87.3],wave:'square'},
+  {id:10,name:'قلعه نهایی',sky1:'#17020a',sky2:'#7a0b2e',plat:'#290d19',top:'#ffcf40',gapMin:140,gapMax:174,enemyV:3.2,bossName:'پادشاه تاریکی',bossColor:'#d11149',bossHp:8,bpm:95,scale:[293.7,329.6,349.2,440,466.2,523.3,440,349.2],bass:[73.4,73.4,55,82.4],wave:'sawtooth'}
+];
+
+const items=[
+  {id:'red',name:'لباس ماجراجو',desc:'کاپشن چرمی قرمز با شال و نشان ستاره',price:0,color:'#d93b3b',trim:'#ffd86b',pattern:'star',type:'skin',cape:'#9e1e1e'},
+  {id:'blue',name:'زره شوالیه آبی',desc:'جلیقه آبی متالیک با نوارهای نقره‌ای',price:20,color:'#2176cf',trim:'#d9ecff',pattern:'stripe',type:'skin',cape:'#144480'},
+  {id:'green',name:'ردای جنگلبان',desc:'لباس سبز زمردی با طرح برگ و شنل',price:32,color:'#288754',trim:'#b6f598',pattern:'leaf',type:'skin',cape:'#185435'},
+  {id:'gold',name:'زره طلایی سلطنتی',desc:'زره سه‌بعدی طلایی با درخشش ویژه',price:48,color:'#e09d19',trim:'#fff3b0',pattern:'armor',type:'skin',cape:'#8c5800'},
+  {id:'shadow',name:'لباس نینجا سایه',desc:'لباس تیره بنفش با خط‌های نئونی',price:68,color:'#34214d',trim:'#c77dff',pattern:'ninja',type:'skin',cape:'#1a0f29'},
+  {id:'fire',name:'زره اژدها',desc:'زره آتشین با رگه‌های گدازه',price:90,color:'#b82214',trim:'#ffae33',pattern:'armor',type:'skin',cape:'#ff5912'},
+  {id:'heart',name:'جان اضافه',desc:'یک جان بیشتر در تمام مراحل',price:24,type:'life'},
+  {id:'speed',name:'چکمه سرعت',desc:'افزایش سرعت حرکت شخصیت',price:18,type:'speed'},
+  {id:'jump',name:'پرش فنری',desc:'پرش بسیار بلندتر',price:22,type:'jump'},
+  {id:'magnet',name:'آهنربای سکه',desc:'جذب سکه‌ها از فاصله دور',price:25,type:'magnet'}
+];
+
+const characters=[
+  {id:'arya',name:'آریا، دیده‌بان سپیده',story:'آریا دروازه‌بان دهکده‌ای دورافتاده بود. وقتی ستاره‌های آسمان خاموش شدند، نقشه‌ای قدیمی برداشت و برای پیدا کردن نور راه افتاد.',price:0,desc:'متعادل؛ سرعت و پرش استاندارد',color:'#2876bd',trim:'#ffe18a',cape:'#173e72',pattern:'stripe',tone:'#e9b58d',hair:'#35251f',hairStyle:'short',body:'normal',bonus:'متعادل'},
+  {id:'nima',name:'نیما، بادپای کوهستان',story:'نیما پیام‌رسان قله‌هاست. سال‌ها مسیرهای باریک و بادهای تند را شناخته و حالا می‌خواهد چراغ فانوس‌های خاموش را دوباره روشن کند.',price:55,desc:'سرعت بیشتر، پرش کمی کوتاه‌تر',color:'#319b78',trim:'#c6ffe4',cape:'#145642',pattern:'leaf',tone:'#c9855d',hair:'#171d2c',hairStyle:'spiky',body:'slim',bonus:'سرعت +۲۵٪'},
+  {id:'tara',name:'تارا، سپردار مهتاب',story:'تارا از کتابخانه‌ی قلعه‌ی مهتاب می‌آید. او نگهبان رازهای فراموش‌شده است و سپرش را برای محافظت از همراهانش به دست گرفته.',price:85,desc:'تحمل بیشتر در برخورد با دشمنان',color:'#9a5bd0',trim:'#f4d7ff',cape:'#4d286f',pattern:'armor',tone:'#f0c6a0',hair:'#44233f',hairStyle:'long',body:'strong',bonus:'یک برخورد محافظت‌شده'},
+  {id:'kian',name:'کیان، آهنگر آذرخش',story:'کیان در کارگاه آتشفشان زره‌های جادویی می‌ساخت. پس از ناپدید شدن استادش، چکش کوچک خود را برداشت و راهی سرزمین‌های دور شد.',price:120,desc:'پرش بلندتر و حرکت سنگین‌تر',color:'#c65a32',trim:'#ffe0a1',cape:'#702b1c',pattern:'armor',tone:'#a96b48',hair:'#211a19',hairStyle:'curl',body:'broad',bonus:'پرش +۲۰٪'},
+  {id:'maha',name:'ماها، جادوگر ستاره‌ها',story:'ماها نقشه‌ی صورت‌های فلکی را از مادربزرگش به ارث برده است. او باور دارد هر ستاره راهی تازه به سوی خانه نشان می‌دهد.',price:160,desc:'جذب سکه از فاصله‌ی بیشتر',color:'#344b9d',trim:'#9ff4ff',cape:'#1b245e',pattern:'star',tone:'#e4a47d',hair:'#17213f',hairStyle:'long',body:'slim',bonus:'آهنربای سکه دائمی'}
+];
+let save={wallet:0,owned:['red'],skin:'red',character:'arya',ownedCharacters:['arya'],upgrades:{life:0,speed:0,jump:0,magnet:0}};
+try{save={...save,...JSON.parse(localStorage.getItem('nightQuestSaveV7')||'{}')}}catch(e){}
+save.owned=save.owned||['red'];save.character=save.character||'arya';save.ownedCharacters=save.ownedCharacters||['arya'];save.upgrades={life:0,speed:0,jump:0,magnet:0,...save.upgrades};
+function persist(){localStorage.setItem('nightQuestSaveV7',JSON.stringify(save))}
+
+let keys={left:false,right:false},jumpBuffer=0,coyote=0,p,plats,coins,enemies,camera,score=0,level=1,lives=3,lastX=0,frame=0,running=false,boss=null,stageClearX=1800,bossSpawned=false,particles=[];
+function curStage(){return STAGES[Math.min(level-1,STAGES.length-1)]}
+function outfit(){
+  const clothing=items.find(i=>i.id===save.skin)||items[0];
+  const character=characters.find(c=>c.id===save.character)||characters[0];
+  return {...character,...clothing,tone:character.tone,hair:character.hair,hairStyle:character.hairStyle,body:character.body,id:character.id};
+}
+function hud(){
+  let st=curStage();
+  $('biomeName').textContent=st.name;
+  $('score').textContent=fa(score);
+  $('coins').textContent=fa(save.wallet);
+  $('shopCoins').textContent=fa(save.wallet);
+  $('level').textContent=fa(level);
+  $('lives').textContent=fa(lives);
+  if(boss){
+    $('bossBar').style.display='block';
+    $('bossName').textContent=st.bossName+' ('+fa(boss.hp)+' جان)';
+    $('bossFill').style.width=Math.max(0,(boss.hp/st.bossHp)*100)+'%';
+  }else{$('bossBar').style.display='none'}
+}
+function spawnFx(x,y,col,n=10){
+  for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*7,vy:(Math.random()-1)*6,life:25+Math.random()*15,col});
+}
+function makePlatform(x){
+  let st=curStage();
+  let w=Math.max(105,165-level*5)+Math.random()*42;
+  let prev=plats[plats.length-1];
+  let y=Math.max(335,Math.min(485,(prev?.y||450)+(Math.random()-.5)*(55+level*3)));
+  plats.push({x,y,w,h:24});
+  if(Math.random()<.88)coins.push({x:x+w*.5,y:y-42,r:10,taken:false});
+  if(x>650&&Math.random()<Math.min(.38+level*.035,.78)){
+    const kind=['slime','bat','beetle'][Math.floor(Math.random()*3)];
+    const spec=kind==='bat'?{w:38,h:25}:{w:34,h:30};
+    enemies.push({kind,x:x+w*.5,y:y-spec.h,w:spec.w,h:spec.h,min:x+8,max:x+w-42,baseY:y-spec.h,phase:Math.random()*6,v:(st.enemyV)*(kind==='bat'?1.25:kind==='beetle'?.8:1)*(Math.random()<.5?1:-1)});
+  }
+  lastX=x+w;
+}
+function reset(){
+  level=1;
+  startStage(true);
+}
+function startStage(fullReset=false){
+  let st=curStage();
+  p={x:100,y:320,w:46,h:66,vy:0,vx:0,on:false,inv:0,anim:0,dir:1};
+  plats=[{x:0,y:500,w:420,h:120}];
+  coins=[];enemies=[];particles=[];camera=0;lastX=420;boss=null;bossSpawned=false;
+  stageClearX=2600+level*300;
+  if(fullReset){score=0;lives=3+save.upgrades.life;frame=0;save.taraShieldUsed=false;}
+  for(let i=0;i<26;i++)makePlatform(lastX+st.gapMin+Math.random()*(st.gapMax-st.gapMin));
+  running=true;hud();
+  if(music){restartMusic();}
+  toast('مرحله '+fa(level)+': '+st.name+' — مراقب '+st.bossName+' باش!');
+}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2800)}
+function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function lose(){
+  if(p.inv>0)return;
+  if(save.character==='tara'&&!save.taraShieldUsed){save.taraShieldUsed=true;p.inv=100;spawnFx(p.x+20,p.y+30,'#d9a7ff',18);toast('🛡️ سپر تارا یک برخورد را دفع کرد!');return;}
+  lives--;p.inv=95;p.vy=-7;spawnFx(p.x+20,p.y+30,'#ff5964',14);hud();
+  if(lives<=0){running=false;toast('بازی تمام شد! روی «شروع دوباره» بزن.')}
+}
+function update(){
+  if(!running)return;
+  frame++;
+  let st=curStage();
+  const selected=characters.find(c=>c.id===save.character)||characters[0];
+  const charSpeed=selected.id==='nima'?1.25:1;
+  p.vx=((keys.right?1:0)-(keys.left?1:0))*(CFG.speed*charSpeed+save.upgrades.speed*.45);
+  if(p.vx>0)p.dir=1;else if(p.vx<0)p.dir=-1;
+  p.anim+=Math.abs(p.vx)*.14;
+  p.x=Math.max(camera,p.x+p.vx);
+  p.vy+=CFG.gravity;
+  let old=p.y;p.y+=p.vy;p.on=false;
+  for(const q of plats){
+    if(p.vy>=0&&old+p.h<=q.y+10&&p.y+p.h>=q.y&&p.x+p.w>q.x&&p.x<q.x+q.w){
+      p.y=q.y-p.h;p.vy=0;p.on=true;
+    }
+  }
+  if(p.on)coyote=8;else coyote=Math.max(0,coyote-1);
+  if(jumpBuffer>0&&coyote>0){
+    p.vy=CFG.jump*(selected.id==='kian'?1.2:1)-save.upgrades.jump*1.25;p.on=false;coyote=0;jumpBuffer=0;
+    spawnFx(p.x+p.w/2,p.y+p.h,'#ffffff99',6);
+  }else if(jumpBuffer>0)jumpBuffer--;
+
+  for(const c of coins){
+    if(!c.taken&&Math.hypot(p.x+p.w/2-c.x,p.y+p.h/2-c.y)<(save.upgrades.magnet||save.character==='maha'?120:30)){
+      c.taken=true;score++;save.wallet++;spawnFx(c.x,c.y,'#ffdc4f',7);persist();hud();
+    }
+  }
+  for(const e of enemies){
+    e.x+=e.v;e.phase=(e.phase||0)+.08;
+    if(e.kind==='bat')e.y=e.baseY+Math.sin(e.phase*2.2)*22;
+    else if(e.kind==='slime')e.y=e.baseY+Math.abs(Math.sin(e.phase*2))*5;
+    if(e.x<e.min||e.x>e.max)e.v*=-1;
+    if(hit(p,e)){
+      if(p.vy>1&&p.y+p.h-e.y<26){e.gone=true;p.vy=-10;score+=2;spawnFx(e.x+16,e.y+14,'#ff8fab',12);hud();}
+      else lose();
+    }
+  }
+  enemies=enemies.filter(e=>!e.gone);
+
+  if(!bossSpawned&&p.x>stageClearX){
+    bossSpawned=true;
+    let bx=p.x+420;
+    plats.push({x:bx-180,y:490,w:560,h:120});
+    lastX=bx+380;
+    boss={x:bx+80,y:410,w:92,h:80,min:bx-160,max:bx+260,v:2.0+level*.28,hp:st.bossHp,color:st.bossColor};
+    toast('👑 '+st.bossName+' ظاهر شد! '+fa(st.bossHp)+' بار از بالا روی او بپر.');
+    hud();
+  }
+  if(boss){
+    boss.x+=boss.v;if(boss.x<boss.min||boss.x>boss.max)boss.v*=-1;
+    if(hit(p,boss)){
+      if(p.vy>1&&p.y+p.h-boss.y<32){
+        boss.hp--;p.vy=-12;spawnFx(boss.x+46,boss.y+10,'#ffe066',18);
+        if(boss.hp<=0){
+          score+=10*level;save.wallet+=5+level*2;persist();boss=null;hud();
+          if(level>=10){running=false;toast('🏆 تبریک! تمام ۱۰ سرزمین فتح شد و پادشاه تاریکی شکست خورد!');}
+          else{level++;setTimeout(()=>startStage(false),900);toast('🎉 مرحله تمام شد! ورود به '+curStage().name+'...');running=false;}
+        }else hud();
+      }else lose();
+    }
+  }
+  if(p.y>760){lose();if(running){p.y=240;p.x=Math.max(camera+60,p.x-100);p.vy=0;}}
+  if(!boss&&p.x-camera>520)camera=p.x-520;
+  while(!bossSpawned&&lastX<camera+1800)makePlatform(lastX+st.gapMin+Math.random()*(st.gapMax-st.gapMin));
+  plats=plats.filter(q=>q.x+q.w>camera-220);
+  coins=coins.filter(c=>c.x>camera-220&&!c.taken);
+  enemies=enemies.filter(e=>e.x+e.w>camera-220);
+  particles=particles.filter(pt=>{pt.x+=pt.vx;pt.y+=pt.vy;pt.vy+=.22;pt.life--;return pt.life>0;});
+  if(p.inv>0)p.inv--;
+  hud();
+}
+
+// رندر سه‌بعدی و باکیفیت کاراکتر و لباس‌ها
+function drawHero(c,x,y,w,h,look,phase=0,walking=false,dir=1){
+  c.save();c.translate(x+w/2,y);const bodyFactor=look.body==='strong'?1.13:(look.body==='slim'?.88:(look.body==='broad'?1.2:1));
+  c.scale((w/58)*dir*bodyFactor,h/78);c.translate(-29,0);
+  const bob=walking?Math.sin(phase*2)*2:0;c.translate(0,bob);
+  const swing=walking?Math.sin(phase)*9:0;
+
+  // سایه زیر پا
+  c.fillStyle='#00000066';c.beginPath();c.ellipse(29,75,21,5,0,0,7);c.fill();
+
+  // شنل سه‌بعدی پشت کاراکتر
+  c.fillStyle=look.cape||'#7a1f1f';
+  c.beginPath();c.moveTo(16,28);c.quadraticCurveTo(2-swing*.5,52,8-swing*.9,66);c.lineTo(28,62);c.lineTo(28,28);c.closePath();c.fill();
+  c.strokeStyle=look.trim||'#ffe69a';c.lineWidth=1.5;c.stroke();
+
+  // دست عقب
+  c.fillStyle=look.color;c.beginPath();c.roundRect(6,29-swing*.3,12,24,6);c.fill();
+  c.fillStyle='#f0b98e';c.beginPath();c.arc(12,53-swing*.3,5.5,0,7);c.fill();
+
+  // پاها و چکمه‌های سه‌بعدی
+  c.fillStyle=look.trim||'#1f3c70';c.beginPath();c.roundRect(14+swing,43,13,20,5);c.fill();
+  c.fillStyle=look.color||'#2a5298';c.beginPath();c.roundRect(31-swing,43,13,20,5);c.fill();
+  c.fillStyle='#2b2024';c.beginPath();c.roundRect(11+swing*.45,59,18,13,6);c.roundRect(29-swing*.45,59,18,13,6);c.fill();
+  c.fillStyle='#786865';c.fillRect(14+swing*.45,61,12,3);c.fillRect(32-swing*.45,61,12,3);
+
+  // تنه با گرادینت استوانه‌ای سه‌بعدی
+  let grad=c.createLinearGradient(10,25,48,50);
+  grad.addColorStop(0,'#ffffff44');grad.addColorStop(.2,look.color);grad.addColorStop(.75,look.color);grad.addColorStop(1,'#0d1324');
+  c.fillStyle=grad;c.beginPath();c.roundRect(10,24,38,27,9);c.fill();
+  // کمربند و سگک
+  c.fillStyle='#2e1d16';c.fillRect(11,43,36,6);
+  c.fillStyle=look.trim||'#ffd76a';c.beginPath();c.roundRect(24,42,10,8,2);c.fill();
+
+  // طرح لباس
+  c.save();c.beginPath();c.roundRect(11,25,36,24,8);c.clip();
+  c.strokeStyle=look.trim||'#fff4b8';c.fillStyle=look.trim||'#fff4b8';c.lineWidth=2.2;
+  if(look.pattern==='stripe'){for(let xx=10;xx<48;xx+=9){c.beginPath();c.moveTo(xx,24);c.lineTo(xx+12,50);c.stroke()}}
+  else if(look.pattern==='star'){c.font='bold 14px Arial';c.fillText('★',22,40)}
+  else if(look.pattern==='armor'){c.strokeRect(16,28,26,12);c.fillRect(21,31,6,6);c.fillRect(31,31,6,6)}
+  else if(look.pattern==='leaf'){c.beginPath();c.ellipse(29,34,5,9,.5,0,7);c.stroke()}
+  else if(look.pattern==='ninja'){c.beginPath();c.moveTo(11,26);c.lineTo(47,42);c.moveTo(47,26);c.lineTo(11,42);c.stroke()}
+  c.restore();
+
+  // بازوی جلو
+  c.fillStyle=look.color;c.beginPath();c.roundRect(41,29+swing*.3,12,24,6);c.fill();
+  c.fillStyle='#ffd2a8';c.beginPath();c.arc(47,53+swing*.3,5.5,0,7);c.fill();
+
+  // سر سه‌بعدی با هایلایت و سایه
+  let face=c.createRadialGradient(24,11,2,29,16,18);
+  face.addColorStop(0,'#fff0d8');face.addColorStop(.75,look.tone||'#e5a47d');face.addColorStop(1,'#8b5948');
+  c.fillStyle=face;c.beginPath();c.arc(29,15,15.5,0,7);c.fill();
+
+  // مو و کلاه سه‌بعدی
+  c.fillStyle=look.hair||'#3d241c';c.beginPath();
+  if(look.hairStyle==='long'){c.arc(29,12,16,Math.PI,Math.PI*2);c.fill();c.fillRect(13,9,6,24);c.fillRect(39,9,6,24);}
+  else if(look.hairStyle==='spiky'){c.moveTo(14,13);c.lineTo(17,-2);c.lineTo(25,7);c.lineTo(31,-4);c.lineTo(36,7);c.lineTo(44,-1);c.lineTo(45,15);c.closePath();c.fill();}
+  else if(look.hairStyle==='curl'){c.arc(29,12,15.5,Math.PI,Math.PI*2);c.fill();for(let hx=17;hx<=41;hx+=8){c.beginPath();c.arc(hx,3,5,0,7);c.fill();}}
+  else {c.arc(29,12,15.5,Math.PI,Math.PI*2);c.fill();}
+  let cap=c.createLinearGradient(12,0,46,14);cap.addColorStop(0,'#ffffff55');cap.addColorStop(.3,look.color);cap.addColorStop(1,'#141824');
+  if(look.hairStyle!=='long'&&look.hairStyle!=='curl'){c.fillStyle=cap;c.beginPath();c.roundRect(12,-2,34,14,7);c.fill();c.fillStyle=look.color;c.fillRect(10,9,43,5);}
+  c.fillStyle=look.trim||'#fff4d7';c.font='bold 9px Arial';c.fillText('★',25,8);
+
+  // چشم‌های براق، بینی و لبخند
+  c.fillStyle='#241920';c.beginPath();c.arc(24,16.5,look.id==='tara'?1.8:2.2,0,7);c.arc(36,16.5,look.id==='tara'?1.8:2.2,0,7);c.fill();
+  if(look.id==='kian'){c.strokeStyle=look.trim;c.lineWidth=2;c.beginPath();c.moveTo(18,12);c.lineTo(27,13);c.moveTo(32,13);c.lineTo(41,12);c.stroke();}
+  if(look.id==='maha'){c.fillStyle='#9ff4ff';c.beginPath();c.arc(29,1,4,0,7);c.fill();}
+  c.fillStyle='#fff';c.beginPath();c.arc(24.7,15.7,.9,0,7);c.arc(36.7,15.7,.9,0,7);c.fill();
+  c.strokeStyle='#8c4338';c.lineWidth=1.5;c.beginPath();c.arc(30,21,4,.2,Math.PI-.2);c.stroke();
+
+  c.restore();
+}
+
+function draw(){
+  let w=canvas.width,h=canvas.height,st=curStage();
+  let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,st.sky1);g.addColorStop(1,st.sky2);
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+
+  // ستاره / ذرات پس‌زمینه و ماه/خورشید سرزمین
+  ctx.fillStyle='#ffffffbb';
+  for(let i=0;i<70;i++){let x=(i*173-camera*.1)%w;if(x<0)x+=w;ctx.fillRect(x,(i*89)%320,2.2,2.2);}
+  ctx.fillStyle='#fff2bdcc';ctx.beginPath();ctx.arc(w-140,95,38,0,7);ctx.fill();
+
+  // کوه‌های دور برای عمق
+  ctx.fillStyle='#00000028';ctx.beginPath();ctx.moveTo(0,h);
+  for(let i=0;i<=w+120;i+=120){let mh=220+Math.sin((i+camera*.2)*.01)*80;ctx.lineTo(i,h-mh);}
+  ctx.lineTo(w,h);ctx.closePath();ctx.fill();
+
+  ctx.save();ctx.translate(-camera,0);
+  // سکوها با لبه سه‌بعدی
+  for(const q of plats){
+    ctx.fillStyle=st.plat;ctx.beginPath();ctx.roundRect(q.x,q.y,q.w,q.h,6);ctx.fill();
+    ctx.fillStyle=st.top;ctx.beginPath();cRoundTop(ctx,q.x,q.y,q.w,9,5);ctx.fill();
+    ctx.fillStyle='#00000028';for(let x=q.x+14;x<q.x+q.w-10;x+=28)ctx.fillRect(x,q.y+12,10,5);
+  }
+  // سکه‌ها
+  for(const c of coins){
+    let cg=ctx.createRadialGradient(c.x-3,c.y-3,1,c.x,c.y,c.r);cg.addColorStop(0,'#fff9c4');cg.addColorStop(1,'#f2a900');
+    ctx.fillStyle=cg;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+  }
+  // دشمن‌ها
+  for(const e of enemies){
+    if(e.kind==='bat'){
+      ctx.fillStyle='#7c62c9';ctx.beginPath();ctx.moveTo(e.x+18,e.y+12);ctx.quadraticCurveTo(e.x+1,e.y-8,e.x,e.y+18);ctx.quadraticCurveTo(e.x+10,e.y+24,e.x+18,e.y+18);ctx.quadraticCurveTo(e.x+28,e.y+24,e.x+38,e.y+18);ctx.quadraticCurveTo(e.x+35,e.y-8,e.x+18,e.y+12);ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillRect(e.x+11,e.y+8,4,5);ctx.fillRect(e.x+24,e.y+8,4,5);
+    }else if(e.kind==='beetle'){
+      ctx.fillStyle='#b87532';ctx.beginPath();ctx.ellipse(e.x+17,e.y+17,17,13,0,0,7);ctx.fill();
+      ctx.strokeStyle='#f4d18a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x+17,e.y+5);ctx.lineTo(e.x+17,e.y+28);ctx.moveTo(e.x+5,e.y+24);ctx.lineTo(e.x,e.y+30);ctx.moveTo(e.x+29,e.y+24);ctx.lineTo(e.x+34,e.y+30);ctx.stroke();
+      ctx.fillStyle='#fff';ctx.fillRect(e.x+8,e.y+10,4,4);ctx.fillRect(e.x+22,e.y+10,4,4);
+    }else{
+      ctx.fillStyle='#45b98b';ctx.beginPath();ctx.roundRect(e.x,e.y,e.w,e.h,12);ctx.fill();
+      ctx.fillStyle='#d8fff0';ctx.beginPath();ctx.arc(e.x+10,e.y+9,3,0,7);ctx.arc(e.x+24,e.y+9,3,0,7);ctx.fill();
+    }
+    ctx.fillStyle='#172033';ctx.fillRect(e.x+10,e.y+13,3,3);ctx.fillRect(e.x+24,e.y+13,3,3);
+  }
+  // نگهبان قلعه (باس اختصاصی هر مرحله)
+  if(boss){
+    let bg=ctx.createLinearGradient(boss.x,boss.y,boss.x+boss.w,boss.y+boss.h);
+    bg.addColorStop(0,'#ffffff44');bg.addColorStop(.2,boss.color);bg.addColorStop(1,'#100a1c');
+    const form=(level-1)%5;
+    if(form===0){ctx.beginPath();ctx.roundRect(boss.x,boss.y+8,boss.w,boss.h-8,24);ctx.fill();ctx.fillStyle='#254b35';ctx.beginPath();ctx.ellipse(boss.x+46,boss.y+4,29,17,0,Math.PI,7);ctx.fill();ctx.fillStyle='#e9f7c5';ctx.fillRect(boss.x+18,boss.y+31,14,7);ctx.fillRect(boss.x+61,boss.y+31,14,7);ctx.fillStyle='#28321d';ctx.fillRect(boss.x+22,boss.y+32,5,5);ctx.fillRect(boss.x+65,boss.y+32,5,5);}
+    else if(form===1){ctx.beginPath();ctx.moveTo(boss.x+8,boss.y+18);ctx.lineTo(boss.x+25,boss.y);ctx.lineTo(boss.x+68,boss.y);ctx.lineTo(boss.x+86,boss.y+18);ctx.lineTo(boss.x+76,boss.y+72);ctx.lineTo(boss.x+18,boss.y+72);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffe0a0';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(boss.x+12,boss.y+20);ctx.lineTo(boss.x-8,boss.y+3);ctx.moveTo(boss.x+80,boss.y+20);ctx.lineTo(boss.x+100,boss.y+3);ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(boss.x+20,boss.y+27,15,9);ctx.fillRect(boss.x+58,boss.y+27,15,9);ctx.fillStyle='#30130b';ctx.fillRect(boss.x+25,boss.y+29,6,6);ctx.fillRect(boss.x+63,boss.y+29,6,6);}
+    else if(form===2){ctx.beginPath();ctx.moveTo(boss.x+46,boss.y-8);ctx.lineTo(boss.x+90,boss.y+40);ctx.lineTo(boss.x+46,boss.y+84);ctx.lineTo(boss.x+2,boss.y+40);ctx.closePath();ctx.fill();ctx.fillStyle='#e8ffff';ctx.fillRect(boss.x+17,boss.y+29,16,8);ctx.fillRect(boss.x+59,boss.y+29,16,8);ctx.fillStyle='#12334a';ctx.fillRect(boss.x+22,boss.y+31,7,5);ctx.fillRect(boss.x+64,boss.y+31,7,5);}
+    else if(form===3){ctx.beginPath();ctx.roundRect(boss.x+8,boss.y,boss.w-16,boss.h,7);ctx.fill();ctx.fillStyle='#d7b66b';for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(boss.x+12+k*20,boss.y+4);ctx.lineTo(boss.x+20+k*20,boss.y-17);ctx.lineTo(boss.x+28+k*20,boss.y+4);ctx.fill();}ctx.fillStyle='#fff4cb';ctx.fillRect(boss.x+20,boss.y+28,13,8);ctx.fillRect(boss.x+59,boss.y+28,13,8);ctx.fillStyle='#493b20';ctx.fillRect(boss.x+24,boss.y+30,5,5);ctx.fillRect(boss.x+63,boss.y+30,5,5);}
+    else{ctx.beginPath();ctx.moveTo(boss.x+46,boss.y-12);ctx.lineTo(boss.x+92,boss.y+15);ctx.lineTo(boss.x+80,boss.y+76);ctx.lineTo(boss.x+46,boss.y+88);ctx.lineTo(boss.x+12,boss.y+76);ctx.lineTo(boss.x,boss.y+15);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(boss.x+17,boss.y+27,17,9);ctx.fillRect(boss.x+58,boss.y+27,17,9);ctx.fillStyle='#ff335d';ctx.fillRect(boss.x+22,boss.y+29,7,7);ctx.fillRect(boss.x+63,boss.y+29,7,7);}
+    ctx.fillStyle='#170d1c';ctx.fillRect(boss.x+35,boss.y+53,22,5);
+  }
+  // ذرات افکت
+  for(const pt of particles){ctx.fillStyle=pt.col;ctx.globalAlpha=Math.max(0,pt.life/40);ctx.fillRect(pt.x,pt.y,5,5);}
+  ctx.globalAlpha=1;
+
+  // قهرمان
+  if(!(p.inv>0&&frame%8<4))drawHero(ctx,p.x,p.y,p.w,p.h,outfit(),p.anim,Math.abs(p.vx)>.1,p.dir);
+  ctx.restore();
+}
+function cRoundTop(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h);c.lineTo(x,y+h);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();}
+function loop(){update();draw();requestAnimationFrame(loop)}
+
+function bindHold(id,key){
+  let b=$(id);
+  b.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    if(key==='jump'){
+      jumpBuffer=20;
+      if(running&&p&&(p.on||coyote>0)){p.vy=CFG.jump-save.upgrades.jump*1.25;p.on=false;coyote=0;jumpBuffer=0;spawnFx(p.x+p.w/2,p.y+p.h,'#ffffff99',6);}
+    }else keys[key]=true;
+    b.setPointerCapture(e.pointerId);
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{if(key!=='jump')keys[key]=false;}));
+}
+bindHold('left','left');bindHold('right','right');bindHold('jump','jump');
+document.addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();
+  if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;
+  if(e.key==='ArrowRight'||e.key==='d')keys.right=true;
+  if((e.key==='ArrowUp'||e.key===' ')&&!e.repeat){
+    jumpBuffer=20;
+    if(running&&p&&(p.on||coyote>0)){p.vy=CFG.jump-save.upgrades.jump*1.25;p.on=false;coyote=0;jumpBuffer=0;}
+  }
+});
+document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false;});
+
+// فروشگاه با پیش‌نمایش سه‌بعدی باکیفیت
+function drawPreview(cv,look){
+  let c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
+  drawHero(c,cv.width/2-40,10,80,108,look,0,false,1);
+}
+let shopMode='clothes';
+function shopRender(){
+  let root=$('shopgrid');root.innerHTML='';$('shopCoins').textContent=fa(save.wallet);
+  $('clothesTab').classList.toggle('active',shopMode==='clothes');$('charactersTab').classList.toggle('active',shopMode==='characters');
+  if(shopMode==='characters'){
+    characters.forEach(ch=>{
+      const owned=save.ownedCharacters.includes(ch.id),active=save.character===ch.id;
+      const div=document.createElement('div');div.className='item'+(active?' equipped':'');
+      const preview=document.createElement('div');preview.className='preview';
+      const cv=document.createElement('canvas');cv.width=110;cv.height=126;preview.appendChild(cv);drawPreview(cv,ch);
+      const name=document.createElement('strong');name.textContent=ch.name;
+      const desc=document.createElement('small');desc.textContent=ch.desc+' · '+ch.bonus;
+      const story=document.createElement('small');story.textContent='📖 '+ch.story;story.style.minHeight='76px';story.style.lineHeight='1.8';
+      const btn=document.createElement('button');btn.textContent=active?'✓ انتخاب شده':owned?'انتخاب کاراکتر':'خرید · '+fa(ch.price)+' 🪙';
+      btn.disabled=active;
+      btn.onclick=()=>buyCharacter(ch);
+      div.append(preview,name,desc,story,btn);root.appendChild(div);
+    });
+    return;
+  }
+  items.forEach(it=>{
+    let owned=save.owned.includes(it.id),active=it.type==='skin'&&save.skin===it.id;
+    let div=document.createElement('div');div.className='item'+(active?' equipped':'');
+    let preview=document.createElement('div');preview.className='preview';
+    let tag=document.createElement('span');tag.className='tag';tag.textContent=it.type==='skin'?'لباس سه‌بعدی':'ارتقا';
+    let cv=document.createElement('canvas');cv.width=110;cv.height=126;preview.append(tag,cv);
+    drawPreview(cv,it.color?it:outfit());
+    let name=document.createElement('strong');name.textContent=it.name;
+    let desc=document.createElement('small');desc.textContent=it.desc;
+    let btn=document.createElement('button');
+    btn.textContent=owned?(it.type==='skin'?(active?'✓ پوشیده شده':'پوشیدن لباس'):'✓ خریداری شده'):'خرید · '+fa(it.price)+' 🪙';
+    btn.disabled=owned&&it.type!=='skin';
+    btn.onclick=()=>buy(it);
+    div.append(preview,name,desc,btn);root.appendChild(div);
+  });
+}
+function buyCharacter(ch){
+  const owned=save.ownedCharacters.includes(ch.id);
+  if(!owned&&save.wallet<ch.price){toast('سکه کافی نداری!');return;}
+  if(!owned){save.wallet-=ch.price;save.ownedCharacters.push(ch.id);}
+  save.character=ch.id;persist();hud();shopRender();toast(ch.name+' انتخاب شد!');
+}
+$('clothesTab').onclick=()=>{shopMode='clothes';shopRender()};
+$('charactersTab').onclick=()=>{shopMode='characters';shopRender()};
+function buy(it){
+  let owned=save.owned.includes(it.id);
+  if(it.type==='skin'&&owned){save.skin=it.id;persist();shopRender();toast('لباس جدید پوشیده شد!');return;}
+  if(owned)return;
+  if(save.wallet<it.price){toast('سکه کافی نداری! سکه جمع کن.');return;}
+  save.wallet-=it.price;save.owned.push(it.id);
+  if(it.type==='skin')save.skin=it.id;else save.upgrades[it.type]++;
+  persist();hud();shopRender();toast('خرید با موفقیت انجام شد!');
+}
+
+$('start').onclick=reset;$('shopBtn').onclick=()=>{$('shop').classList.add('open');shopRender()};$('closeShop').onclick=()=>$('shop').classList.remove('open');
+$('full').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){toast('تمام‌صفحه در این مرورگر در دسترس نیست.')}};
+
+// سیستم موسیقی پویا و اختصاصی برای هر کدام از ۱۰ سرزمین
+let audio=null,timer=null,music=false;
+function startMusic(){
+  let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(timer)clearInterval(timer);
+  if(!audio)audio=new AC();
+  let st=curStage(),i=0,step=0;
+  timer=setInterval(()=>{
+    if(!audio)return;
+    let t=audio.currentTime;
+    function note(freq,type,vol,dur,when){
+      let o=audio.createOscillator(),g=audio.createGain();
+      o.type=type;o.frequency.setValueAtTime(freq,when);
+      g.gain.setValueAtTime(.0001,when);
+      g.gain.exponentialRampToValueAtTime(vol,when+.012);
+      g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+      o.connect(g);g.connect(audio.destination);o.start(when);o.stop(when+dur+.02);
+    }
+    note(st.scale[i%st.scale.length],st.wave,.035,.15,t);
+    if(step%2===0)note(st.bass[(step/2)%st.bass.length|0],'triangle',.08,.24,t);
+    if(step%4===0)note(58,'sine',.11,.09,t);
+    if(step%4===2)note(920,'square',.014,.04,t);
+    i++;step++;
+  },st.bpm);
+}
+function restartMusic(){if(music){clearInterval(timer);startMusic();}}
+$('music').onclick=()=>{
+  music=!music;$('music').textContent='♫ موسیقی: '+(music?'روشن':'خاموش');
+  if(music)startMusic();else{clearInterval(timer);audio?.close();audio=null;}
+};
+
+hud();reset();loop();
+</script></body></html>
